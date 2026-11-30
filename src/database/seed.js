@@ -198,6 +198,7 @@ const pick2 = (arr, i) => {
         mentor_id: u.id,
         starts_at: new Date('2026-12-04T14:00:00+02:00'),
       });
+      await MentorProfile.update({ session_id: s.id }, { where: { user_id: u.id } });
       landingSessions.push(s);
 
       if (i < landingMentors.length - 1) {
@@ -232,6 +233,7 @@ const pick2 = (arr, i) => {
         company: pick(COMPANIES, i),
         sector: pick(AREAS, i),
         years: 3 + (i % 12),
+        session_id: landingSessions.length > 0 ? landingSessions[i % landingSessions.length].id : null,
         interests: pick2(AREAS, i),
         can_help_goals: pick2(GOALS, i),
         support_type: pick(SUPPORT_TYPES, i),

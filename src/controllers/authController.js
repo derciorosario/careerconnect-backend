@@ -56,7 +56,7 @@ const register = async (req, res) => {
       level, course, institution, interests, goal, pitch, jobObstacle,
       academicEducation,
       fieldOfStudy,
-      jobTitle, company, sector, years, mentorInterests, canHelpGoals, supportType,
+      jobTitle, company, sector, years, canHelpGoals, supportType, sessionId,
       photo, linkedin,
     } = req.body;
 
@@ -124,7 +124,7 @@ const register = async (req, res) => {
         company: company || '',
         sector: sector || '',
         years: years ? Number(years) : 0,
-        interests: toArray(mentorInterests),
+        session_id: sessionId || null,
         can_help_goals: toArray(canHelpGoals),
         support_type: supportType || '',
         max_mentees: 3,

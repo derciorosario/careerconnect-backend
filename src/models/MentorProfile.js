@@ -9,6 +9,7 @@ const MentorProfile = sequelize.define('MentorProfile', {
   company: { type: DataTypes.STRING },
   sector: { type: DataTypes.STRING },
   years: { type: DataTypes.INTEGER },
+  session_id: { type: DataTypes.UUID },
   interests: { type: DataTypes.JSON },
   can_help_goals: { type: DataTypes.JSON },
   support_type: { type: DataTypes.STRING },

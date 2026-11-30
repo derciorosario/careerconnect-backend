@@ -43,6 +43,10 @@ Session.belongsTo(Speaker, { foreignKey: 'speaker_id', as: 'speaker' });
 Session.belongsTo(User, { foreignKey: 'mentor_id', as: 'mentor' });
 User.hasMany(Session, { foreignKey: 'mentor_id', as: 'mentorSessions' });
 
+// MentorProfile belongs to optional Session (a session can have multiple mentors)
+MentorProfile.belongsTo(Session, { foreignKey: 'session_id', as: 'session' });
+Session.hasMany(MentorProfile, { foreignKey: 'session_id', as: 'mentorProfiles' });
+
 // Event has many Registrations
 Event.hasMany(Registration, { foreignKey: 'event_id', as: 'registrations' });
 Registration.belongsTo(Event, { foreignKey: 'event_id', as: 'event' });
