@@ -128,7 +128,7 @@ const sendMessage = async (req, res) => {
 
       // Send the same notification via WhatsApp (if enabled and the receiver has a phone number)
       if (receiver.notify_whatsapp !== false) {
-        await notifyWhatsApp(receiver.phone, `Olá ${receiver.name}, recebeu uma nova mensagem de ${sender.name} no Career Connect: ${preview}\n\n${FRONTEND_URL}`);
+        notifyWhatsApp(receiver.phone, `Olá ${receiver.name}, recebeu uma nova mensagem de ${sender.name} no Career Connect: ${preview}\n\n${FRONTEND_URL}`);
       }
     }
 

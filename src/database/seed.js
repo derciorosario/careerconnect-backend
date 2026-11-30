@@ -195,7 +195,6 @@ const pick2 = (arr, i) => {
         type: 'masterclass',
         title: lm.title,
         theme: lm.theme,
-        mentor_id: u.id,
         starts_at: new Date('2026-12-04T14:00:00+02:00'),
       });
       await MentorProfile.update({ session_id: s.id }, { where: { user_id: u.id } });

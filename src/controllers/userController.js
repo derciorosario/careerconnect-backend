@@ -236,7 +236,7 @@ const deleteUserByOrganizer = async (req, res) => {
     await Announcement.destroy({ where: { sent_by: id }, transaction: t });
 
     // ── Sessions / speakers: detach (keep event content intact)
-    await Session.update({ mentor_id: null }, { where: { mentor_id: id }, transaction: t });
+    await MentorProfile.update({ session_id: null }, { where: { user_id: id }, transaction: t });
     const speakers = await Speaker.findAll({ where: { user_id: id }, transaction: t });
     const speakerIds = speakers.map((s) => s.id);
     if (speakerIds.length) {

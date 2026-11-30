@@ -130,7 +130,7 @@ const approveMentor = async (req, res) => {
 
         // Send the same notification via WhatsApp (if enabled and the user has a phone number)
         if (canWhatsapp) {
-          await notifyWhatsApp(user.phone, `Olá ${user.name}, a sua candidatura de ${roleLabel} no Career Connect foi ${action === 'approve' ? 'aprovada' : 'rejeitada'}.\n\n${FRONTEND_URL}`);
+           notifyWhatsApp(user.phone, `Olá ${user.name}, a sua candidatura de ${roleLabel} no Career Connect foi ${action === 'approve' ? 'aprovada' : 'rejeitada'}.\n\n${FRONTEND_URL}`);
         }
       } catch (emailErr) {
         console.error(`Failed to send ${roleLabel} approval email:`, emailErr.message);
@@ -151,7 +151,7 @@ const approveMentor = async (req, res) => {
             });
           }
           if (canWhatsapp) {
-            await notifyWhatsApp(user.phone, `${welcomeText}\n\n${FRONTEND_URL}`);
+            notifyWhatsApp(user.phone, `${welcomeText}\n\n${FRONTEND_URL}`);
           }
         } catch (welcomeErr) {
           console.error(`Failed to send ${roleLabel} welcome message:`, welcomeErr.message);
@@ -174,7 +174,7 @@ const approveMentor = async (req, res) => {
                 });
               }
               if (canWhatsapp) {
-                await notifyWhatsApp(user.phone, `Olá, ${user.name}! O seu registo no Career Connect foi concluído. Bilhete: ${ticketCode}. Apresente este código no evento.\n\n${FRONTEND_URL}`);
+                 notifyWhatsApp(user.phone, `Olá, ${user.name}! O seu registo no Career Connect foi concluído. Bilhete: ${ticketCode}. Apresente este código no evento.\n\n${FRONTEND_URL}`);
               }
             }
           } catch (ticketErr) {

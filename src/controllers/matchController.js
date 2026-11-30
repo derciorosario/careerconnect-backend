@@ -245,7 +245,7 @@ const generateMatches = async (req, res) => {
         as: 'user',
         where: { role: 'mentee', is_active: true },
         attributes: ['id', 'name', 'photo_url'],
-        include: [{ model: MenteeProfile, as: 'menteeProfile', attributes: ['goal', 'course', 'institution', 'interests'] }],
+        include: [{ model: MenteeProfile, as: 'menteeProfile', attributes: ['goal', 'course', 'institution'] }],
       }],
     });
     const mentees = menteeRegs.map(r => r.user);
@@ -258,7 +258,7 @@ const generateMatches = async (req, res) => {
         as: 'user',
         where: { role: 'mentor', is_active: true },
         attributes: ['id', 'name', 'photo_url'],
-        include: [{ model: MentorProfile, as: 'mentorProfile', attributes: ['job_title', 'company', 'sector', 'interests', 'max_mentees'] }],
+        include: [{ model: MentorProfile, as: 'mentorProfile', attributes: ['job_title', 'company', 'sector', 'can_help_goals', 'max_mentees'] }],
       }],
     });
     const mentors = mentorRegs.map(r => r.user);
@@ -320,17 +320,17 @@ const generateMatches = async (req, res) => {
         const menteeIds = assignment.get(mentor.id);
         if (!menteeIds || menteeIds.length === 0) continue;
 
-        // Simple compatibility score based on shared interests.
+        // Compatibility score based on the mentee's goal matching the mentor's can_help_goals.
         const mentorProfile = mentor.mentorProfile;
         let bestScore = 60;
         for (const mId of menteeIds) {
           const m = mentees.find(x => x.id === mId);
           const mProf = m ? m.menteeProfile : null;
-          let overlap = 0;
-          if (mentorProfile && mProf && mentorProfile.interests && mProf.interests) {
-            overlap = mentorProfile.interests.filter(x => mProf.interests.includes(x)).length;
+          let goalMatch = 0;
+          if (mentorProfile && mProf && mProf.goal && Array.isArray(mentorProfile.can_help_goals)) {
+            goalMatch = mentorProfile.can_help_goals.includes(mProf.goal) ? 1 : 0;
           }
-          const score = Math.min(95, 60 + overlap * 8 + Math.floor(Math.random() * 10));
+          const score = Math.min(95, 60 + goalMatch * 30 + Math.floor(Math.random() * 10));
           if (score > bestScore) bestScore = score;
         }
 

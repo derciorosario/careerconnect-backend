@@ -1,5 +1,5 @@
 'use strict';
-const { Session, Event, AuditLog, User } = require('../models');
+const { Session, Event, AuditLog, User, MentorProfile } = require('../models');
 const { Op } = require('sequelize');
 
 const resolveEventId = async (explicit) => {
@@ -16,7 +16,11 @@ const getSessions = async (req, res) => {
     const where = event_id ? { event_id } : {};
     const sessions = await Session.findAll({
       where,
-      include: [{ model: User, as: 'mentor', attributes: ['id', 'name'] }],
+      include: [{
+        model: MentorProfile,
+        as: 'mentorProfiles',
+        include: [{ model: User, as: 'user', attributes: ['id', 'name'] }],
+      }],
       order: [['starts_at', 'ASC']],
     });
     res.json({ sessions });
@@ -28,22 +32,32 @@ const getSessions = async (req, res) => {
 const createSession = async (req, res) => {
   try {
     const organizerId = req.userId;
-    const { event_id, order, type, title, challenge, starts_at, mentor_id } = req.body;
+    const { event_id, order, type, title, challenge, starts_at, mentor_ids } = req.body;
 
     const eventId = await resolveEventId(event_id);
     if (!eventId) {
       return res.status(400).json({ message: 'No active event found.' });
     }
 
+    const sessionType = type || 'masterclass';
+    const mentorIds = Array.isArray(mentor_ids) ? mentor_ids : (mentor_ids ? [mentor_ids] : []);
+
     const session = await Session.create({
       event_id: eventId,
       order: order || 0,
-      type: type || 'masterclass',
+      type: sessionType,
       title,
       challenge: challenge || null,
       starts_at: starts_at || null,
-      mentor_id: mentor_id || null,
     });
+
+    // Only masterclass sessions can be linked to mentors.
+    if (sessionType === 'masterclass' && mentorIds.length > 0) {
+      await MentorProfile.update(
+        { session_id: session.id },
+        { where: { user_id: mentorIds } },
+      );
+    }
 
     await AuditLog.create({
       actor_id: organizerId,
@@ -53,7 +67,11 @@ const createSession = async (req, res) => {
     });
 
     const created = await Session.findByPk(session.id, {
-      include: [{ model: User, as: 'mentor', attributes: ['id', 'name'] }],
+      include: [{
+        model: MentorProfile,
+        as: 'mentorProfiles',
+        include: [{ model: User, as: 'user', attributes: ['id', 'name'] }],
+      }],
     });
 
     res.status(201).json({ session: created });
@@ -66,7 +84,7 @@ const updateSession = async (req, res) => {
   try {
     const organizerId = req.userId;
     const { id } = req.params;
-    const { order, type, title, challenge, starts_at, mentor_id } = req.body;
+    const { order, type, title, challenge, starts_at, mentor_ids } = req.body;
 
     const session = await Session.findByPk(id);
     if (!session) {
@@ -78,9 +96,18 @@ const updateSession = async (req, res) => {
     if (title !== undefined) session.title = title;
     if (challenge !== undefined) session.challenge = challenge;
     if (starts_at !== undefined) session.starts_at = starts_at;
-    if (mentor_id !== undefined) session.mentor_id = mentor_id;
 
     await session.save();
+
+    // Reassign mentors only for masterclass sessions.
+    if (session.type === 'masterclass' && mentor_ids !== undefined) {
+      const mentorIds = Array.isArray(mentor_ids) ? mentor_ids : (mentor_ids ? [mentor_ids] : []);
+      // Detach any mentor currently linked to this session, then attach the selected ones.
+      await MentorProfile.update({ session_id: null }, { where: { session_id: session.id } });
+      if (mentorIds.length > 0) {
+        await MentorProfile.update({ session_id: session.id }, { where: { user_id: mentorIds } });
+      }
+    }
 
     await AuditLog.create({
       actor_id: organizerId,
@@ -90,7 +117,11 @@ const updateSession = async (req, res) => {
     });
 
     const updated = await Session.findByPk(session.id, {
-      include: [{ model: User, as: 'mentor', attributes: ['id', 'name'] }],
+      include: [{
+        model: MentorProfile,
+        as: 'mentorProfiles',
+        include: [{ model: User, as: 'user', attributes: ['id', 'name'] }],
+      }],
     });
 
     res.json({ session: updated });

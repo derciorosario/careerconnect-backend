@@ -95,30 +95,31 @@ const buildMasterclasses = async () => {
   const sessions = await Session.findAll({
     where: { type: 'masterclass' },
     include: [{
-      model: User,
-      as: 'mentor',
-      where: { role: 'mentor' },
-      include: [{ model: MentorProfile, as: 'mentorProfile' }],
+      model: MentorProfile,
+      as: 'mentorProfiles',
+      where: { approval: 'approved' },
+      include: [{ model: User, as: 'user', where: { role: 'mentor' } }],
     }],
     order: [['order', 'ASC'], ['created_at', 'ASC']],
   });
 
   const list = [];
   sessions.forEach((s) => {
-    const mentor = s.mentor;
-    const mp = mentor?.mentorProfile;
-    if (!mentor || !mp ) return; //!mp.show_on_landing)
-    const role = [mp.job_title, mp.company].filter(Boolean).join(' · ') || mp.job_title || '';
-    list.push({
-      id: list.length,
-      initials: mp.initials || (mentor.name || '').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase(),
-      name: mentor.name,
-      role,
-      theme: s.theme || '',
-      title: s.title,
-      biography: mp.biography || '',
-      works: mp.works || '',
-      photo_url: mentor.photo_url || '',
+    (s.mentorProfiles || []).forEach((mp) => {
+      const mentor = mp.user;
+      if (!mentor || !mp) return; //!mp.show_on_landing)
+      const role = [mp.job_title, mp.company].filter(Boolean).join(' · ') || mp.job_title || '';
+      list.push({
+        id: list.length,
+        initials: mp.initials || (mentor.name || '').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase(),
+        name: mentor.name,
+        role,
+        theme: s.theme || '',
+        title: s.title,
+        biography: mp.biography || '',
+        works: mp.works || '',
+        photo_url: mentor.photo_url || '',
+      });
     });
   });
   return list;

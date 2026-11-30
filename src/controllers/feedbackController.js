@@ -96,7 +96,7 @@ const submitFeedback = async (req, res) => {
 
         if (toUser.notify_whatsapp !== false && toUser.phone) {
           try {
-            await notifyWhatsApp(toUser.phone, `${message}\n\n${FRONTEND_URL}`);
+            notifyWhatsApp(toUser.phone, `${message}\n\n${FRONTEND_URL}`);
           } catch (e) {
             // ignore whatsapp failures
           }
