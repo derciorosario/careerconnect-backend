@@ -140,6 +140,8 @@ const deleteSession = async (req, res) => {
       return res.status(404).json({ message: 'Session not found' });
     }
 
+    await MentorProfile.update({ session_id: null }, { where: { session_id: id } });
+
     await session.destroy();
 
     await AuditLog.create({
