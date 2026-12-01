@@ -107,7 +107,7 @@ const buildMasterclasses = async () => {
   sessions.forEach((s) => {
     (s.mentorProfiles || []).forEach((mp) => {
       const mentor = mp.user;
-      if (!mentor || !mp) return; //!mp.show_on_landing)
+      if (!mentor || !mp || !mp.show_on_landing) return;
       const role = [mp.job_title, mp.company].filter(Boolean).join(' · ') || mp.job_title || '';
       list.push({
         id: list.length,
