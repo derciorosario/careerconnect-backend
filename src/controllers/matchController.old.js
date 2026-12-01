@@ -273,7 +273,7 @@ const generateMatches = async (req, res) => {
     const totalCapacity = mentors.length * maxMentees;
     if (mentees.length > totalCapacity) {
       return res.status(400).json({
-        message: `Capacidade insuficiente: ${mentors.length} mentores x ${maxMentees} = ${totalCapacity} lugares para ${mentees.length} mentorandos. Aumenta o máximo de mentorandos por mentor.`,
+        message: `Capacidade insuficiente: ${mentors.length} mentores x ${maxMentees} = ${totalCapacity} lugares para ${mentees.length} mentorados. Aumenta o máximo de mentorados por mentor.`,
       });
     }
 
@@ -364,7 +364,7 @@ const generateMatches = async (req, res) => {
       mentees: mentees.length,
       idleMentors,
       message: idleMentors > 0
-        ? `${idleMentors} mentor(es) sem mentorando por ronda (há mais mentores que mentorandos).`
+        ? `${idleMentors} mentor(es) sem mentorado por ronda (há mais mentores que mentorados).`
         : 'Todos os mentores participam em todas as rondas.',
     });
   } catch (err) {

@@ -230,7 +230,7 @@ const getReports = async (req, res) => {
       : 0;
 
     // Oferta e procura por área, a partir da base de dados.
-    // Oferta = mentores com interesse na área; Procura = mentorandos com interesse na área.
+    // Oferta = mentores com interesse na área; Procura = mentorados com interesse na área.
     const config = await RegistrationConfig.findOne({ order: [['created_at', 'DESC']] });
     const areas = (config && Array.isArray(config.areas) && config.areas.length > 0)
       ? config.areas
