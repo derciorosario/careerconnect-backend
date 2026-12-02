@@ -74,7 +74,7 @@ const getRegistrations = async (req, res) => {
           model: User,
           as: 'user',
           where: role ? { role } : { role: { [Op.ne]: 'organizer' } },
-          attributes: ['id', 'name', 'email', 'phone', 'role', 'photo_url', 'linkedin_url'],
+          attributes: ['id', 'name', 'email', 'phone', 'role', 'photo_url', 'linkedin_url', 'emailVerified'],
           include: [
             { model: MentorProfile, as: 'mentorProfile', attributes: { exclude: ['user_id', 'created_at', 'updated_at'] } },
             { model: MenteeProfile, as: 'menteeProfile', attributes: { exclude: ['user_id', 'created_at', 'updated_at'] } },
