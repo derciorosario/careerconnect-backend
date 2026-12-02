@@ -52,6 +52,7 @@ const updateProfile = async (req, res) => {
     // Update role-specific profile (partial update — never reset approval/limits)
     let menteeProfile = req.body.menteeProfile;
     let mentorProfile = req.body.mentorProfile;
+    
     if (typeof menteeProfile === 'string') { try { menteeProfile = JSON.parse(menteeProfile); } catch {} }
     if (typeof mentorProfile === 'string') { try { mentorProfile = JSON.parse(mentorProfile); } catch {} }
 
