@@ -200,6 +200,12 @@ const login = async (req, res) => {
       return res.status(401).json({ message: 'Email não encontrado' });
     }
 
+    
+    if (!user.emailVerified) {
+      //return res.status(403).json({ message: 'Email não encontrado' });
+      return res.status(403).json({ message: 'Email não verificado. Verifique o seu email fazendo o login selecionando a opção «Código de confirmação»' }); 
+    }
+
     if (user.password_hash) {
       const valid = await bcrypt.compare(password, user.password_hash);
       if (!valid) {
@@ -207,9 +213,6 @@ const login = async (req, res) => {
       }
     }
 
-    if (!user.emailVerified) {
-      return res.status(403).json({ message: 'Email não verificado. Verifique o seu email antes de entrar.' });
-    }
 
     if (user.is_active === false) {
       return res.status(403).json({ message: 'A sua conta foi desactivada. Contacte a organização.' });
@@ -291,6 +294,11 @@ const verifyOTP = async (req, res) => {
 
     if (user.otp_expires_at < new Date()) {
       return res.status(401).json({ message: 'Código OTP expirado' });
+    }
+
+    if(!user.emailVerified){
+      user.emailVerified = true;
+      user.emailVerifiedAt = new Date();
     }
 
     user.otp_code = null;
