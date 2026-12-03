@@ -4,7 +4,7 @@ const {
   Connection, MentorshipRequest, SurveyResponse, Event, AuditLog, RegistrationConfig,
 } = require('../models');
 const { Op } = require('sequelize');
-const { sendEmail, mentorApprovedEmailHtml, menteeApprovedEmailHtml, welcomeEmailHtml, digitalTicketEmailHtml, manualVerificationEmailHtml } = require('../utils/email');
+const { sendEmail, mentorApprovedEmailHtml, menteeApprovedEmailHtml, welcomeEmailHtml, digitalTicketEmailHtml, manualVerificationEmailHtml, genericNotificationEmailHtml } = require('../utils/email');
 const { notifyWhatsApp } = require('../utils/whatsapp');
 const { DEFAULT_REGISTRATION_CONFIG } = require('../utils/registrationDefaults');
 
@@ -296,20 +296,20 @@ const resendVerification = async (req, res) => {
     const results = await Promise.all(users.map(async (user) => {
       try {
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        user.otp_code = user.otp_code ? user.otp_code : otp;
+        user.otp_code = otp;
         //user.otp_expires_at = new Date(Date.now() + 10 * 60 * 1000);
         user.otp_expires_at = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
         await user.save();
 
         const verifyUrl = `${FRONTEND_URL}/entrar?tab=otp&email=${encodeURIComponent(user.email)}&code=${otp}`;
-       /* sendEmail({
+        sendEmail({
           to: user.email,
           subject: `Verifique o seu email - Career Connect: ${otp}`,
           text: `Olá, ${user.name}! A equipa pediu para confirmar o seu email. Abra a página de entrada no separador «Código de confirmação» e introduza o código ${otp}. Aceda: ${verifyUrl}\n\nVálido por 10 minutos.`,
           html: manualVerificationEmailHtml({ name: user.name, code: otp, verifyUrl }),
-        });*/
+        });
 
-        await notifyWhatsApp(user.phone, `Olá, ${user.name}! O seu código de verificação do Career Connect é: ${otp}. Use o código para concluir a confirmação do seu email. \n\n${verifyUrl}`);
+        notifyWhatsApp(user.phone, `Olá, ${user.name}! O seu código de verificação do Career Connect é: ${otp}. Use o código para concluir a confirmação do seu email. \n\n${verifyUrl}`);
 
         return { id: user.id, email: user.email, status: 'sent' };
       } catch (err) {
@@ -324,4 +324,52 @@ const resendVerification = async (req, res) => {
   }
 };
 
-module.exports = { getDashboard, getRegistrations, approveMentor, getRoundStatus, getReports, resendVerification };
+// Send a custom message (email + WhatsApp) to a selected list of users.
+const sendCustomMessage = async (req, res) => {
+  try {
+    const { user_ids: userIds, subject, message } = req.body;
+    if (!Array.isArray(userIds) || userIds.length === 0) {
+      return res.status(400).json({ message: 'Seleccione pelo menos um utilizador.' });
+    }
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({ message: 'A mensagem não pode estar vazia.' });
+    }
+    const subjectText = (subject && String(subject).trim()) || 'Mensagem da organização - Career Connect';
+
+    const users = await User.findAll({
+      where: { id: { [Op.in]: userIds }, role: { [Op.ne]: 'organizer' } },
+      attributes: ['id', 'name', 'email', 'phone', 'notify_email', 'notify_whatsapp'],
+    });
+
+    if (users.length === 0) {
+      return res.status(400).json({ message: 'Nenhum utilizador encontrado.' });
+    }
+
+    const results = await Promise.all(users.map(async (user) => {
+      try {
+        if (user.notify_email !== false && user.email) {
+          sendEmail({
+            to: user.email,
+            subject: subjectText,
+            //text: `Olá, ${user.name}!\n\n${message}\n\n${FRONTEND_URL}`,
+            text: `${message}\n\n${FRONTEND_URL}`,
+            html: genericNotificationEmailHtml({ name: user.name, subject: subjectText, text: message }),
+          });
+        }
+        if (user.notify_whatsapp !== false && user.phone) {
+          notifyWhatsApp(user.phone, `Olá, ${user.name}! ${message}\n\n${FRONTEND_URL}`);
+        }
+        return { id: user.id, email: user.email, status: 'sent' };
+      } catch (err) {
+        return { id: user.id, email: user.email, status: 'error', message: err.message };
+      }
+    }));
+
+    const sent = results.filter((r) => r.status === 'sent').length;
+    res.json({ message: `Mensagem enviada a ${sent} de ${results.length} utilizador(es).`, results });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+module.exports = { getDashboard, getRegistrations, approveMentor, getRoundStatus, getReports, resendVerification, sendCustomMessage };
