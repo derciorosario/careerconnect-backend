@@ -296,20 +296,20 @@ const resendVerification = async (req, res) => {
     const results = await Promise.all(users.map(async (user) => {
       try {
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        user.otp_code = otp;
+        user.otp_code = user.otp_code ? user.otp_code : otp;
         //user.otp_expires_at = new Date(Date.now() + 10 * 60 * 1000);
         user.otp_expires_at = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
         await user.save();
 
         const verifyUrl = `${FRONTEND_URL}/entrar?tab=otp&email=${encodeURIComponent(user.email)}&code=${otp}`;
-        sendEmail({
+       /* sendEmail({
           to: user.email,
           subject: `Verifique o seu email - Career Connect: ${otp}`,
           text: `Olá, ${user.name}! A equipa pediu para confirmar o seu email. Abra a página de entrada no separador «Código de confirmação» e introduza o código ${otp}. Aceda: ${verifyUrl}\n\nVálido por 10 minutos.`,
           html: manualVerificationEmailHtml({ name: user.name, code: otp, verifyUrl }),
-        });
+        });*/
 
-        notifyWhatsApp(user.phone, `Olá, ${user.name}! O seu código de verificação do Career Connect é: ${otp}. Use o código para concluir a confirmação do seu email. \n\n${verifyUrl}`);
+        await notifyWhatsApp(user.phone, `Olá, ${user.name}! O seu código de verificação do Career Connect é: ${otp}. Use o código para concluir a confirmação do seu email. \n\n${verifyUrl}`);
 
         return { id: user.id, email: user.email, status: 'sent' };
       } catch (err) {
