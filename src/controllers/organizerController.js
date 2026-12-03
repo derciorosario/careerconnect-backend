@@ -4,7 +4,7 @@ const {
   Connection, MentorshipRequest, SurveyResponse, Event, AuditLog, RegistrationConfig,
 } = require('../models');
 const { Op } = require('sequelize');
-const { sendEmail, mentorApprovedEmailHtml, menteeApprovedEmailHtml, welcomeEmailHtml, digitalTicketEmailHtml } = require('../utils/email');
+const { sendEmail, mentorApprovedEmailHtml, menteeApprovedEmailHtml, welcomeEmailHtml, digitalTicketEmailHtml, resendVerificationEmailHtml } = require('../utils/email');
 const { notifyWhatsApp } = require('../utils/whatsapp');
 const { DEFAULT_REGISTRATION_CONFIG } = require('../utils/registrationDefaults');
 
@@ -271,4 +271,56 @@ const getReports = async (req, res) => {
   }
 };
 
-module.exports = { getDashboard, getRegistrations, approveMentor, getRoundStatus, getReports };
+// Send a fresh email-verification code to a selected list of unverified users.
+// The email points them to the login page's "Código de confirmação" tab with
+// their email already filled in.
+const resendVerification = async (req, res) => {
+  try {
+    const { user_ids: userIds } = req.body;
+    if (!Array.isArray(userIds) || userIds.length === 0) {
+      return res.status(400).json({ message: 'Seleccione pelo menos um utilizador.' });
+    }
+
+    const users = await User.findAll({
+      where: {
+        id: { [Op.in]: userIds },
+        emailVerified: false,
+        role: { [Op.ne]: 'organizer' },
+      },
+    });
+
+    if (users.length === 0) {
+      return res.status(400).json({ message: 'Nenhum utilizador por verificar encontrado.' });
+    }
+
+    const results = await Promise.all(users.map(async (user) => {
+      try {
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        user.otp_code = otp;
+        user.otp_expires_at = new Date(Date.now() + 10 * 60 * 1000);
+        await user.save();
+
+        const verifyUrl = `${FRONTEND_URL}/entrar?tab=otp&email=${encodeURIComponent(user.email)}`;
+        await sendEmail({
+          to: user.email,
+          subject: `Verifique o seu email - Career Connect: ${otp}`,
+          text: `Olá, ${user.name}! Use o código ${otp} para verificar o seu email. Aceda: ${verifyUrl}\n\nVálido por 10 minutos.`,
+          html: resendVerificationEmailHtml({ name: user.name, code: otp }),
+        });
+
+        await notifyWhatsApp(user.phone, `Olá, ${user.name}! O seu código de verificação do Career Connect é: ${otp}. Válido por 10 minutos.\n\n${verifyUrl}`);
+
+        return { id: user.id, email: user.email, status: 'sent' };
+      } catch (err) {
+        return { id: user.id, email: user.email, status: 'error', message: err.message };
+      }
+    }));
+
+    const sent = results.filter((r) => r.status === 'sent').length;
+    res.json({ message: `${sent} de ${results.length} código(s) enviado(s).`, results });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+module.exports = { getDashboard, getRegistrations, approveMentor, getRoundStatus, getReports, resendVerification };
