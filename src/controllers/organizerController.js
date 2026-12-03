@@ -309,7 +309,7 @@ const resendVerification = async (req, res) => {
           html: manualVerificationEmailHtml({ name: user.name, code: otp, verifyUrl }),
         });
 
-        await notifyWhatsApp(user.phone, `Olá, ${user.name}! O seu código de verificação do Career Connect é: ${otp}. Válido por 10 minutos.\n\n${verifyUrl}`);
+        await notifyWhatsApp(user.phone, `Olá, ${user.name}! O seu código de verificação do Career Connect é: ${otp}. Use o código para concluir a confirmação do seu email. \n\n${verifyUrl}`);
 
         return { id: user.id, email: user.email, status: 'sent' };
       } catch (err) {
