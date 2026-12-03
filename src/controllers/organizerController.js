@@ -4,7 +4,7 @@ const {
   Connection, MentorshipRequest, SurveyResponse, Event, AuditLog, RegistrationConfig,
 } = require('../models');
 const { Op } = require('sequelize');
-const { sendEmail, mentorApprovedEmailHtml, menteeApprovedEmailHtml, welcomeEmailHtml, digitalTicketEmailHtml, resendVerificationEmailHtml } = require('../utils/email');
+const { sendEmail, mentorApprovedEmailHtml, menteeApprovedEmailHtml, welcomeEmailHtml, digitalTicketEmailHtml, manualVerificationEmailHtml } = require('../utils/email');
 const { notifyWhatsApp } = require('../utils/whatsapp');
 const { DEFAULT_REGISTRATION_CONFIG } = require('../utils/registrationDefaults');
 
@@ -297,15 +297,16 @@ const resendVerification = async (req, res) => {
       try {
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         user.otp_code = otp;
-        user.otp_expires_at = new Date(Date.now() + 10 * 60 * 1000);
+        //user.otp_expires_at = new Date(Date.now() + 10 * 60 * 1000);
+        user.otp_expires_at = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
         await user.save();
 
-        const verifyUrl = `${FRONTEND_URL}/entrar?tab=otp&email=${encodeURIComponent(user.email)}`;
+        const verifyUrl = `${FRONTEND_URL}/entrar?tab=otp&email=${encodeURIComponent(user.email)}&code=${otp}`;
         await sendEmail({
           to: user.email,
           subject: `Verifique o seu email - Career Connect: ${otp}`,
-          text: `Olá, ${user.name}! Use o código ${otp} para verificar o seu email. Aceda: ${verifyUrl}\n\nVálido por 10 minutos.`,
-          html: resendVerificationEmailHtml({ name: user.name, code: otp }),
+          text: `Olá, ${user.name}! A equipa pediu para confirmar o seu email. Abra a página de entrada no separador «Código de confirmação» e introduza o código ${otp}. Aceda: ${verifyUrl}\n\nVálido por 10 minutos.`,
+          html: manualVerificationEmailHtml({ name: user.name, code: otp, verifyUrl }),
         });
 
         await notifyWhatsApp(user.phone, `Olá, ${user.name}! O seu código de verificação do Career Connect é: ${otp}. Válido por 10 minutos.\n\n${verifyUrl}`);

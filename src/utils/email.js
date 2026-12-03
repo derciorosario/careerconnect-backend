@@ -147,6 +147,29 @@ const resendVerificationEmailHtml = ({ name, code }) => render(
   footerBand()
 );
 
+const manualVerificationEmailHtml = ({ name, code, verifyUrl }) => render(
+  headerBand('Verificação de Conta'),
+  bodySection(`
+    <h2 style="margin: 0 0 16px; color: ${NAVY_900}; font-size: 22px; font-weight: 700;">Olá, ${name}!</h2>
+    <p style="margin: 0 0 16px;">Para activar a sua conta na Career Connect, confirme o seu email seguindo um dos passos abaixo:</p>
+    <ol style="margin: 0 0 24px; padding-left: 20px; font-size: 15px; line-height: 1.8;">
+      <li>Clique no botão <strong>“Confirmar o meu email”</strong> abaixo para concluir a confirmação do seu email.</li>
+      <li>Em alternativa, seleccione <strong>«Código de confirmação»</strong> na página de entrada e introduza o seu email e o código abaixo.</li>
+    </ol>
+    <p style="margin: 0 0 8px; font-size: 14px;">O seu código de confirmação é:</p>
+    ${codeBox(code)}
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%; margin-top: 24px;">
+      <tr>
+        <td align="center" style="padding: 12px 0;">
+          <a href="${verifyUrl}" style="display: inline-block; background-color: ${PRIMARY_500}; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: 700; font-size: 15px;">Confirmar o meu email</a>
+        </td>
+      </tr>
+    </table>
+    <p style="margin: 16px 0 0; font-size: 13px; color: ${INK_MUTED};">Se não esperava esta mensagem, pode ignorá-la em segurança.</p>
+  `),
+  footerBand({ showPlatformLink: false })
+);
+
 const forgotPasswordEmailHtml = ({ name, code }) => render(
   headerBand('Redefinição de Palavra-passe'),
   bodySection(`
@@ -326,6 +349,7 @@ module.exports = {
   verificationEmailHtml,
   otpEmailHtml,
   resendVerificationEmailHtml,
+  manualVerificationEmailHtml,
   forgotPasswordEmailHtml,
   digitalTicketEmailHtml,
   mentorApprovedEmailHtml,
