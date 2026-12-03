@@ -3,7 +3,7 @@ const { LandingConfig, AuditLog, Session, User, MentorProfile, Event } = require
 const { DEFAULT_LANDING_CONFIG } = require('../utils/landingDefaults');
 
 // Keep showing an event on the landing page until 7 days after it ends.
-const EVENT_LINGER_MS = 7 * 24 * 60 * 60 * 1000;
+const EVENT_LINGER_MS = 2 * 24 * 60 * 60 * 1000;
 
 const MONTHS_PT = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const pad2 = (n) => String(n).padStart(2, '0');

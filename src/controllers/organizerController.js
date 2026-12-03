@@ -355,6 +355,7 @@ const sendCustomMessage = async (req, res) => {
             text: `${message}\n\n${FRONTEND_URL}`,
             html: genericNotificationEmailHtml({ name: user.name, subject: subjectText, text: message }),
           });
+          console.log('-hi')
         }
         if (user.notify_whatsapp !== false && user.phone) {
           notifyWhatsApp(user.phone, `Olá, ${user.name}! ${message}\n\n${FRONTEND_URL}`);
