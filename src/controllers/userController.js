@@ -96,8 +96,19 @@ const updateUserByOrganizer = async (req, res) => {
     const user = await User.findByPk(id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    const { name, phone, linkedin_url, menteeProfile, mentorProfile } = req.body;
+    const { name, email, phone, linkedin_url, menteeProfile, mentorProfile } = req.body;
     if (name !== undefined) user.name = name;
+    if (email !== undefined && email !== '') {
+      const normalizedEmail = String(email).trim().toLowerCase();
+      if (normalizedEmail !== user.email) {
+        const existing = await User.findOne({ where: { email: normalizedEmail } });
+        if (existing && existing.id !== user.id) {
+          return res.status(400).json({ message: 'Este email já está a ser usado por outro utilizador.' });
+        }
+        user.email = normalizedEmail;
+        user.emailVerified = false;
+      }
+    }
     if (phone !== undefined) user.phone = phone;
     if (linkedin_url !== undefined) user.linkedin_url = linkedin_url;
     if (req.file) user.photo_url = `/uploads/${req.file.filename}`;
